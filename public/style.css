@@ -20,9 +20,12 @@ input[type=text],input[type=password]{width:100%;padding:12px;margin:8px 0;borde
 .hero .doctor-figure img{width:100%;height:auto;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.12)}
 .hint{font-size:12px;color:#666;margin-top:12px}
 .dashboard{max-width:1200px;margin:0 auto;padding:20px;position:relative;z-index:1}
-.bg-image{position:fixed;inset:0;background-image:linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.15)), url('uploads/hopital_photo.jpg');background-size:cover;background-position:center;background-attachment:fixed;filter:blur(0px);z-index:-2;opacity:0.35}
-.bg-image-full{position:fixed;inset:0;background:url('uploads/hopital_photo.jpg') center/cover, linear-gradient(135deg,var(--bg1),var(--bg2));background-attachment:fixed;opacity:0.06;z-index:-1}
-.dashboard::before{content:'';position:fixed;inset:0;background:url('uploads/hopital_photo.jpg') center/cover;opacity:0.06;z-index:-1}
+.bg-image{position:fixed;inset:0;background-image:linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.18)), url('uploads/hopital_photo.jpg');background-size:cover;background-position:center;background-attachment:fixed;filter:blur(0px);z-index:-2;opacity:0.5}
+.bg-image-full{position:fixed;inset:0;background:url('uploads/hopital_photo.jpg') center/cover, linear-gradient(135deg,var(--bg1),var(--bg2));background-attachment:fixed;opacity:0.12;z-index:-1}
+.dashboard::before{content:'';position:fixed;inset:0;background:url('uploads/hopital_photo.jpg') center/cover;opacity:0.12;z-index:-1}
+
+/* Brand watermark shown across pages, behind UI but above background */
+.brand-watermark{position:fixed;left:28px;top:28px;font-size:56px;font-weight:800;letter-spacing:6px;color:rgba(0,0,0,0.06);pointer-events:none;z-index:-1}
 .topbar{background:linear-gradient(90deg,var(--primary),#3358ff);color:white;padding:16px 20px;border-radius:12px;box-shadow:0 6px 20px rgba(30,144,255,0.2);display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;font-weight:500}
 .topbar button{background:white;color:var(--primary);border:none;padding:8px 16px;border-radius:20px;cursor:pointer;font-weight:600;transition:all 0.3s}
 .topbar button:hover{transform:scale(1.04);box-shadow:0 4px 12px rgba(0,0,0,0.15)}

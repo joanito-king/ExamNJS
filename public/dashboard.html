@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="fr" ng-app="clinicApp">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>WeHealth - Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Check localStorage authentication before page loads
+    function checkAuth(){
+      try{
+        const u = localStorage.getItem('clinicUser');
+        if(!u) {
+          window.location.href = '/';
+          return false;
+        }
+      }catch(e){ 
+        window.location.href = '/'; 
+        return false;
+      }
+      return true;
+    }
+    // Check auth on load
+    if(!checkAuth()) {
+      document.body.innerHTML = '';
+    }
+  </script>
+  <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+  <script src="app.js"></script>
+</head>
+<body ng-controller="MainCtrl as vm">
+  <div class="brand-watermark">WEHEALTH</div>
+  <div ng-if="!vm.user" style="display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#00c6ff,#0072ff)">
+    <p style="color:white;font-size:18px">Chargement...</p>
+  </div>
+
+  <div ng-if="vm.user">
+    <div class="bg-image-full"></div>
+    <div class="toast success" ng-if="vm.successMessage" ng-bind="vm.successMessage"></div>
+
+  <div class="dashboard">
+    <div class="topbar">
+      <div class="logo" style="margin-right:12px">
+        <img src="uploads/logo.png" alt="WeHealth logo">
+        <span class="brand">WEHEALTH</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:20px;flex:1">
+        <div>Bienvenue, <strong>{{vm.user.prenom}}</strong> — <span style="margin-left:12px">{{vm.user.role}}</span></div>
+        <input placeholder="🔍 Recherche globale..." ng-model="vm.globalSearch" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;width:250px;background:#fff" />
+      </div>
+      <div><button ng-click="vm.logout()">Logout</button></div>
+    </div>
+
+    <!-- SECRETARY DASHBOARD -->
+    <div ng-if="vm.user.role==='secretary'" class="panel">
+      <h3>Dashboard Secrétaire</h3>
+      <button ng-click="vm.show='patients'">Gérer Patients</button>
+      <button ng-click="vm.show='doctors'">Gérer Médecins</button>
+      <button ng-click="vm.show='appointments'">Gérer RV</button>
+
+      <!-- PATIENTS -->
+      <div ng-show="vm.show==='patients'">
+        <h4>Patients</h4>
+        <button ng-click="vm.edit = {}; vm.openModal('editPatientModal')" style="margin-bottom:12px">+ Ajouter Patient</button>
+        <button ng-click="vm.show='patients-deleted'" style="margin-bottom:12px;margin-left:12px;background:#ff8a00">Voir supprimés</button>
+        <table><tr><th>Id</th><th>Nom</th><th>Prénom</th><th>Email</th><th>Actions</th></tr>
+          <tr ng-repeat="p in vm.patients | filter:vm.filterGlobal" ng-if="!p.deleted">
+            <td>{{p.id}}</td><td>{{p.name}}</td><td>{{p.prenom}}</td><td>{{p.email}}</td>
+            <td>
+              <button class="table-btn" ng-click="vm.editPatient(p)">Modifier</button>
+              <button class="table-btn delete" ng-click="vm.askDelete('patient', p.id, p.name + ' ' + p.prenom)">Supprimer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- PATIENTS SUPPRIMÉS -->
+      <div ng-show="vm.show==='patients-deleted'">
+        <h4>Patients Supprimés</h4>
+        <button ng-click="vm.show='patients'" style="margin-bottom:12px">← Retour</button>
+        <table><tr><th>Id</th><th>Nom</th><th>Prénom</th><th>Email</th><th>Actions</th></tr>
+          <tr ng-repeat="p in vm.patients" ng-if="p.deleted">
+            <td>{{p.id}}</td><td>{{p.name}}</td><td>{{p.prenom}}</td><td>{{p.email}}</td>
+            <td>
+              <button class="table-btn" style="background:#4caf50" ng-click="vm.restorePatient(p.id)">Restaurer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- DOCTORS -->
+      <div ng-show="vm.show==='doctors'">
+        <h4>Médecins</h4>
+        <button ng-click="vm.dedit = {}; vm.openModal('editDoctorModal')" style="margin-bottom:12px">+ Ajouter Médecin</button>
+        <button ng-click="vm.show='doctors-deleted'" style="margin-bottom:12px;margin-left:12px;background:#ff8a00">Voir supprimés</button>
+        <table><tr><th>Id</th><th>Nom</th><th>Email</th><th>Spécialité</th><th>Actions</th></tr>
+          <tr ng-repeat="d in vm.doctors | filter:vm.filterGlobal" ng-if="!d.deleted">
+            <td>{{d.id}}</td><td>{{d.name}} {{d.prenom}}</td><td>{{d.email}}</td><td>{{d.specialty}}</td>
+            <td>
+              <button class="table-btn" ng-click="vm.editDoctor(d)">Modifier</button>
+              <button class="table-btn delete" ng-click="vm.askDelete('doctor', d.id, d.name + ' ' + d.prenom)">Supprimer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- DOCTORS SUPPRIMÉS -->
+      <div ng-show="vm.show==='doctors-deleted'">
+        <h4>Médecins Supprimés</h4>
+        <button ng-click="vm.show='doctors'" style="margin-bottom:12px">← Retour</button>
+        <table><tr><th>Id</th><th>Nom</th><th>Email</th><th>Actions</th></tr>
+          <tr ng-repeat="d in vm.doctors" ng-if="d.deleted">
+            <td>{{d.id}}</td><td>{{d.name}} {{d.prenom}}</td><td>{{d.email}}</td>
+            <td>
+              <button class="table-btn" style="background:#4caf50" ng-click="vm.restoreDoctor(d.id)">Restaurer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- APPOINTMENTS -->
+      <div ng-show="vm.show==='appointments'">
+        <h4>Rendez-vous <span ng-if="vm.hasChangeRequests()" class="blinking-notification">● MODIFICATIONS EN ATTENTE</span></h4>
+        <button ng-click="vm.aedit = {}; vm.openModal('editAppointmentModal')" style="margin-bottom:12px">+ Créer RV</button>
+        <button ng-click="vm.show='appointments-deleted'" style="margin-bottom:12px;margin-left:12px;background:#ff8a00">Voir supprimés</button>
+        <table><tr><th>Id</th><th>Patient</th><th>Médecin</th><th>Date</th><th>Status</th><th>Notes</th><th>Actions</th></tr>
+          <tr ng-repeat="a in vm.appointments | filter:vm.filterGlobal" ng-if="!a.deleted">
+            <td>
+              {{a.id}}
+              <span ng-if="a.status==='change_requested'" style="color:red;font-size:16px;margin-left:5px;animation:blink 0.6s infinite">●</span>
+            </td>
+            <td>{{a.patientId}}</td><td>{{a.doctorId}}</td><td>{{a.datetime}}</td><td><strong>{{a.status}}</strong></td><td>{{a.notes}}</td>
+            <td>
+              <button class="table-btn" ng-click="vm.editAppointment(a)" ng-if="a.status!=='confirmed' && a.status!=='refused' && a.status!=='change_requested'">Modifier</button>
+              <button class="table-btn" ng-click="vm.openChangeRequestDialog(a)" ng-if="a.status==='change_requested'" style="background:#ff9800">Voir demande</button>
+              <button class="table-btn" ng-click="vm.changeStatus(a,'confirmed')" ng-if="a.status==='requested'">Accepter</button>
+              <button class="table-btn delete" ng-click="vm.openRefusDialog(a)" ng-if="a.status==='requested'">Refuser</button>
+              <button class="table-btn delete" ng-click="vm.askDelete('appointment', a.id, a.patientId + ' - ' + a.doctorId)">Supprimer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- APPOINTMENTS SUPPRIMÉS -->
+      <div ng-show="vm.show==='appointments-deleted'">
+        <h4>Rendez-vous Supprimés</h4>
+        <button ng-click="vm.show='appointments'" style="margin-bottom:12px">← Retour</button>
+        <table><tr><th>Id</th><th>Patient</th><th>Médecin</th><th>Date</th><th>Actions</th></tr>
+          <tr ng-repeat="a in vm.appointments" ng-if="a.deleted">
+            <td>{{a.id}}</td><td>{{a.patientId}}</td><td>{{a.doctorId}}</td><td>{{a.datetime}}</td>
+            <td>
+              <button class="table-btn" style="background:#4caf50" ng-click="vm.restoreAppointment(a.id)">Restaurer</button>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- DOCTOR DASHBOARD -->
+    <div ng-if="vm.user.role==='doctor'" class="panel">
+      <div style="display:flex;gap:20px;margin-bottom:20px;padding:15px;background:#f5f5f5;border-radius:6px">
+        <div style="min-width:100px">
+          <img ng-if="vm.user.photo" ng-src="{{vm.user.photo}}" style="width:100px;height:100px;border-radius:8px;object-fit:cover;border:2px solid #1e90ff" alt="Photo">
+          <div ng-if="!vm.user.photo" style="width:100px;height:100px;background:#ddd;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#999">Pas de photo</div>
+        </div>
+        <div>
+          <h3>Dr. {{vm.user.name}} {{vm.user.prenom}}</h3>
+          <p style="margin:5px 0"><strong>Email:</strong> {{vm.user.email}}</p>
+          <p style="margin:5px 0"><strong>Spécialité:</strong> <span ng-repeat="d in vm.doctors | filter:{id:vm.user.id}">{{d.specialty}}</span></p>
+          <form ng-submit="vm.uploadPhoto()" style="margin-top:10px">
+            <input type="file" id="photoFile" style="padding:5px;margin:5px 0;font-size:12px">
+            <button type="submit" class="table-btn" style="margin-top:5px;padding:5px 10px;font-size:12px">Changer Photo</button>
+          </form>
+        </div>
+      </div>
+
+      <h4>Mes Patients</h4>
+      <table style="font-size:14px"><tr><th>Id</th><th>Nom</th><th>Prénom</th><th>Email</th></tr>
+        <tr ng-repeat="p in vm.patients | filter:{deleted:false}" ng-if="vm.appointments.some(a => a.doctorId === vm.user.id && a.patientId === p.id)">
+          <td>{{p.id}}</td><td>{{p.name}}</td><td>{{p.prenom}}</td><td>{{p.email}}</td>
+        </tr>
+      </table>
+      
+      <h4 style="margin-top:20px">Vos Rendez-vous à confirmer</h4>
+      <table style="font-size:14px"><tr><th>Date/Heure</th><th>Patient</th><th>Notes</th><th>Status</th><th>Actions</th></tr>
+        <tr ng-repeat="a in vm.appointments | filter:{doctorId:vm.user.id} | filter:{deleted:false}" ng-if="a.status!=='confirmed'">
+          <td>{{a.datetime}}</td><td>{{a.patientId}}</td><td>{{a.notes}}</td><td>{{a.status}}</td>
+          <td><button class="table-btn" ng-click="vm.openRequestModifyModal(a)">Modifier horaire</button></td>
+        </tr>
+      </table>
+
+      <h4 style="margin-top:20px">Vos Rendez-vous confirmés</h4>
+      <table style="font-size:14px"><tr><th>Date/Heure</th><th>Patient</th><th>Notes</th></tr>
+        <tr ng-repeat="a in vm.appointments | filter:{doctorId:vm.user.id} | filter:{status:'confirmed'} | filter:{deleted:false}">
+          <td>{{a.datetime}}</td><td>{{a.patientId}}</td><td>{{a.notes}}</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- PATIENT DASHBOARD -->
+    <div ng-if="vm.user.role==='patient'" class="panel">
+      <h3>Dashboard Patient</h3>
+      <h4>Mes Rendez-vous</h4>
+      <table style="font-size:14px"><tr><th>Date/Heure</th><th>Médecin</th><th>Motif</th><th>Status</th></tr>
+        <tr ng-repeat="a in vm.appointments | filter:{patientId:vm.user.id} | filter:{deleted:false}">
+          <td>{{a.datetime}}</td><td>{{a.doctorId}}</td><td>{{a.notes}}</td><td>{{a.status}}</td>
+        </tr>
+      </table>
+
+      <h4 style="margin-top:20px">Médecins Disponibles</h4>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:15px">
+        <div ng-repeat="d in vm.doctors | filter:{deleted:false}" style="border:1px solid #ddd;padding:15px;border-radius:8px;text-align:center">
+          <img ng-if="d.photo" ng-src="{{d.photo}}" style="width:120px;height:120px;border-radius:8px;object-fit:cover;margin-bottom:10px;border:2px solid #1e90ff" alt="Photo">
+          <div ng-if="!d.photo" style="width:120px;height:120px;background:#ddd;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#999;margin-bottom:10px">Pas de photo</div>
+          <h5 style="margin:10px 0 5px">Dr. {{d.name}} {{d.prenom}}</h5>
+          <p style="margin:5px 0;font-size:13px;color:#666">{{d.specialty}}</p>
+          <button ng-click="vm.newRv.doctorId = d.id; vm.openModal('requestRvModal')" class="table-btn" style="margin-top:10px;width:100%">Prendre RV</button>
+        </div>
+      </div>
+
+      <h4 style="margin-top:20px">Demander un RV</h4>
+      <button ng-click="vm.openRequestRvModal()" class="table-btn" style="margin-bottom:12px">+ Demander un Rendez-vous</button>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Confirm Delete Modal -->
+  <div class="confirm-dialog" ng-class="{show:vm.confirmDelete}">
+    <div class="confirm-box">
+      <h4>Confirmer la suppression</h4>
+      <p>Êtes-vous sûr de vouloir supprimer <strong>{{vm.confirmDelete.name}}</strong> ?</p>
+      <div class="button-group">
+        <button class="btn-confirm" ng-click="vm.confirmDeleteAction()">Supprimer</button>
+        <button class="btn-cancel" ng-click="vm.confirmDelete = null; vm.closeModal('confirmDeleteModal')">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Patient Modal -->
+  <div class="modal-overlay" ng-class="{show:vm.show_editPatientModal}">
+    <div class="modal-box">
+      <h4>{{vm.edit.id ? 'Modifier Patient' : 'Ajouter Patient'}}</h4>
+      <form ng-submit="vm.savePatient()">
+        <input ng-model="vm.edit.id" placeholder="Id" required>
+        <input ng-model="vm.edit.name" placeholder="Nom" required>
+        <input ng-model="vm.edit.prenom" placeholder="Prénom">
+        <input ng-model="vm.edit.email" placeholder="Email">
+        <input ng-model="vm.edit.sexe" placeholder="Sexe">
+        <div class="button-group">
+          <button type="submit" class="btn-save">Enregistrer</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('editPatientModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Doctor Modal -->
+  <div class="modal-overlay" ng-class="{show:vm.show_editDoctorModal}">
+    <div class="modal-box">
+      <h4>{{vm.dedit.id ? 'Modifier Médecin' : 'Ajouter Médecin'}}</h4>
+      <form ng-submit="vm.saveDoctor()">
+        <input ng-model="vm.dedit.id" placeholder="Id" required>
+        <input ng-model="vm.dedit.name" placeholder="Nom" required>
+        <input ng-model="vm.dedit.prenom" placeholder="Prénom">
+        <input ng-model="vm.dedit.email" placeholder="Email" required>
+        <input ng-model="vm.dedit.password" placeholder="Mot de passe" required>
+        <input ng-model="vm.dedit.specialty" placeholder="Spécialité">
+        <input ng-model="vm.dedit.sexe" placeholder="Sexe">
+        <div class="button-group">
+          <button type="submit" class="btn-save">Enregistrer</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('editDoctorModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Appointment Modal -->
+  <div class="modal-overlay" ng-class="{show:vm.show_editAppointmentModal}">
+    <div class="modal-box">
+      <h4>{{vm.aedit.id ? 'Modifier RV' : 'Créer RV'}}</h4>
+      <form ng-submit="vm.saveAppointment()">
+        <label style="display:block;margin:8px 0 4px">Patient:</label>
+        <select ng-model="vm.aedit.patientId" ng-options="p.id as (p.name + ' ' + p.prenom + ' (' + p.id + ')') for p in vm.patients | filter:{deleted:false}" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;" required>
+          <option value="">-- Sélectionner un patient --</option>
+        </select>
+        
+        <label style="display:block;margin:8px 0 4px">Médecin:</label>
+        <select ng-model="vm.aedit.doctorId" ng-options="d.id as (d.name + ' ' + d.prenom + ' - ' + d.specialty + ' (' + d.id + ')') for d in vm.doctors | filter:{deleted:false}" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;" required>
+          <option value="">-- Sélectionner un médecin --</option>
+        </select>
+        
+        <label style="display:block;margin:8px 0 4px">Date et Heure:</label>
+        <input ng-model="vm.aedit.datetime" placeholder="Date (YYYY-MM-DDTHH:mm)" type="datetime-local" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%" required>
+        
+        <label style="display:block;margin:8px 0 4px">Motif (optionnel):</label>
+        <input ng-model="vm.aedit.motif" placeholder="Motif de la consultation" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%">
+        
+        <label style="display:block;margin:8px 0 4px">Statut:</label>
+        <select ng-model="vm.aedit.status" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%">
+          <option value="">-- Statut --</option>
+          <option value="requested">Demandé</option>
+          <option value="confirmed">Confirmé</option>
+          <option value="refused">Refusé</option>
+        </select>
+        <div class="button-group">
+          <button type="submit" class="btn-save">Enregistrer</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('editAppointmentModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Request RV Modal (Patient) -->
+  <div class="modal-overlay" ng-class="{show:vm.show_requestRvModal}">
+    <div class="modal-box">
+      <h4>Demander un Rendez-vous</h4>
+      <form ng-submit="vm.requestRv()">
+        <label style="display:block;margin:8px 0 4px">Médecin:</label>
+        <select ng-model="vm.newRv.doctorId" ng-options="d.id as (d.name + ' ' + d.prenom + ' - ' + d.specialty) for d in vm.doctors | filter:{deleted:false}" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;" required>
+          <option value="">-- Sélectionner un médecin --</option>
+        </select>
+        
+        <label style="display:block;margin:8px 0 4px">Date et Heure souhaitée:</label>
+        <input ng-model="vm.newRv.datetime" placeholder="Date (YYYY-MM-DDTHH:mm)" type="datetime-local" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%" required>
+        
+        <label style="display:block;margin:8px 0 4px">Motif / Notes (décrivez votre problème):</label>
+        <textarea ng-model="vm.newRv.notes" placeholder="Expliquez votre situation de santé..." style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;height:100px;resize:vertical"></textarea>
+        
+        <div class="button-group">
+          <button type="submit" class="btn-save">Demander</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('requestRvModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Request Modification Modal (Doctor) -->
+  <div class="modal-overlay" ng-class="{show:vm.show_requestModifyModal}">
+    <div class="modal-box">
+      <h4>Demander une Modification de RV</h4>
+      <form ng-submit="vm.requestModifyAppointment()">
+        <p><strong>RV Actuel:</strong> {{vm.currentAppointment.datetime}}</p>
+        
+        <label style="display:block;margin:8px 0 4px">Nouvelle Date et Heure proposée:</label>
+        <input ng-model="vm.modifyRequest.proposedDatetime" placeholder="Date (YYYY-MM-DDTHH:mm)" type="datetime-local" style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%" required>
+        
+        <label style="display:block;margin:8px 0 4px">Motif de la modification:</label>
+        <textarea ng-model="vm.modifyRequest.motif" placeholder="Expliquez pourquoi vous demandez cette modification..." style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;height:80px;resize:vertical" required></textarea>
+        
+        <div class="button-group">
+          <button type="submit" class="btn-save">Envoyer Demande</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('requestModifyModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Refuse RV Modal (Secretary) -->
+  <div class="modal-overlay" ng-class="{show:vm.show_refuseRvModal}">
+    <div class="modal-box">
+      <h4>Refuser ce Rendez-vous</h4>
+      <form ng-submit="vm.confirmRefuse()">
+        <p><strong>Patient:</strong> {{vm.refuseRequest.patientId}}</p>
+        <p><strong>Date:</strong> {{vm.refuseRequest.datetime}}</p>
+        
+        <label style="display:block;margin:8px 0 4px">Justification du refus:</label>
+        <textarea ng-model="vm.refuseRequest.rejectionReason" placeholder="Expliquez la raison du refus..." style="padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px;width:100%;height:100px;resize:vertical" required></textarea>
+        
+        <div class="button-group">
+          <button type="submit" class="btn-confirm">Confirmer Refus</button>
+          <button type="button" class="btn-cancel" ng-click="vm.closeModal('refuseRvModal')">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Change Request Modal (Secretary) -->
+  <div class="modal-overlay" ng-class="{show:vm.show_changeRequestModal}">
+    <div class="modal-box">
+      <h4>Demande de Modification de RV - Médecin</h4>
+      <div style="background:#f9f9f9;padding:15px;border-radius:6px;margin-bottom:15px">
+        <p><strong>Patient:</strong> {{vm.changeRequest.patientId}}</p>
+        <p><strong>Médecin:</strong> {{vm.changeRequest.doctorId}}</p>
+        <p><strong>RV Actuel:</strong> {{vm.changeRequest.datetime}}</p>
+        <hr style="border:none;border-top:1px solid #ddd;margin:10px 0">
+        <p style="color:#ff8a00"><strong>Nouvelle date proposée:</strong> {{vm.changeRequest.proposedDatetime}}</p>
+        <p><strong>Motif:</strong> {{vm.changeRequest.motif}}</p>
+      </div>
+      
+      <div class="button-group" style="gap:10px">
+        <button type="button" class="btn-save" ng-click="vm.acceptChangeRequest()" style="flex:1">Accepter Modification</button>
+        <button type="button" class="btn-cancel" ng-click="vm.refuseChangeRequest()" style="flex:1">Refuser Modification</button>
+        <button type="button" class="btn-cancel" ng-click="vm.closeModal('changeRequestModal')" style="flex:1">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Protect: if no user in localStorage, redirect to login
+    try{
+      const u = localStorage.getItem('clinicUser');
+      if(!u) window.location.href = '/';
+    }catch(e){ window.location.href = '/'; }
+  </script>
+  </div>
+</body>
+</html>
+
