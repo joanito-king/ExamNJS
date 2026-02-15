@@ -26,6 +26,13 @@ input[type=text],input[type=password]{width:100%;padding:12px;margin:8px 0;borde
 
 /* Brand watermark shown across pages, behind UI but above background */
 .brand-watermark{position:fixed;left:28px;top:28px;font-size:56px;font-weight:800;letter-spacing:6px;color:rgba(0,0,0,0.06);pointer-events:none;z-index:-1}
+
+/* Keep brand blue on login (.logo .brand) but use white on dashboard/topbar */
+.dashboard .logo .brand,
+.topbar .logo .brand{
+  color: white;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.08);
+}
 .topbar{background:linear-gradient(90deg,var(--primary),#3358ff);color:white;padding:16px 20px;border-radius:12px;box-shadow:0 6px 20px rgba(30,144,255,0.2);display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;font-weight:500}
 .topbar button{background:white;color:var(--primary);border:none;padding:8px 16px;border-radius:20px;cursor:pointer;font-weight:600;transition:all 0.3s}
 .topbar button:hover{transform:scale(1.04);box-shadow:0 4px 12px rgba(0,0,0,0.15)}
