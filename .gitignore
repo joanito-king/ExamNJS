@@ -1,0 +1,32 @@
+node_modules/
+.env
+db.json
+*.sqlite
+*.log
+/public/assets/uploads/
+/uploads/
+.DS_Store
+npm-debug.log*
+coverage/
+dist/
+/.idea/
+/.vscode/
+# Node
+node_modules/
+npm-debug.log
+.env
+.DS_Store
+
+# Logs
+logs
+*.log
+
+# Build
+dist/
+
+# Sensitive / local data
+db.json
+IDENTIFIANTS.txt
+
+# OS
+Thumbs.db
